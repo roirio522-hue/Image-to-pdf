@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulk Image to PDF – একসাথে ২০টি ছবি PDF</title>
+<meta name="description" content="একসাথে ২০টি ছবি এক PDF-এ। ১০০% অফলাইন, ব্রাউজারেই কাজ করে, কোনো আপলোড নেই।">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#6b7280;--pr:#4f46e5;--bd:#e3e6ee;--ok:#16a34a}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1220;--card:#181c2e;--tx:#e8eaf3;--mu:#9aa1b5;--pr:#818cf8;--bd:#2a3050}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Noto Sans Bengali","Kalpurush",sans-serif;background:var(--bg);color:var(--tx);line-height:1.5}
+.w{max-width:960px;margin:auto;padding:20px 14px 60px}
+h1{font-size:1.6rem;margin:6px 0}
+.sub{color:var(--mu);margin:0 0 18px}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.badges span{background:var(--card);border:1px solid var(--bd);border-radius:99px;padding:3px 10px;font-size:.78rem}
+.drop{display:block;border:2px dashed var(--pr);border-radius:16px;padding:34px 14px;text-align:center;cursor:pointer;background:var(--card);transition:.15s}
+.drop.on{background:color-mix(in srgb,var(--pr) 12%,var(--card))}
+.drop b{font-size:1.1rem}.drop small{display:block;color:var(--mu);margin-top:4px}
+input[type=file]{display:none}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-top:14px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;font-size:.82rem;color:var(--mu);gap:4px}
+select,input[type=text],input[type=range]{width:100%;padding:8px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font:inherit}
+input[type=range]{padding:0}
+.chk{display:flex;align-items:center;gap:6px;font-size:.88rem;color:var(--tx)}
+.bar{display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
+.card{background:var(--bg);border:1px solid var(--bd);border-radius:12px;padding:6px;cursor:grab}
+.card.drag{opacity:.4}
+.th{height:100px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px;background:repeating-conic-gradient(#8881 0 25%,#0000 0 50%) 0/14px 14px}
+.th img{max-width:100%;max-height:100px;transition:transform .2s}
+.nm{font-size:.7rem;color:var(--mu);margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt{display:flex;gap:3px}
+.bt button{flex:1;padding:4px 0;font-size:.8rem}
+button{border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}
+button.p{background:var(--pr);color:#fff;border-color:var(--pr);font-weight:600;padding:12px 22px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pg{height:12px;background:var(--bd);border-radius:9px;overflow:hidden;margin-top:12px;display:none}
+.pg i{display:block;height:100%;width:0;background:var(--pr);transition:width .2s}
+#st{font-size:.85rem;color:var(--mu);margin-top:6px}
+.res{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px;border:1px solid var(--ok);border-radius:10px;margin-top:8px;flex-wrap:wrap}
+.res a{color:#fff;background:var(--ok);padding:7px 12px;border-radius:8px;text-decoration:none;margin-left:4px}
+.res a.s{background:var(--pr)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:9;max-width:90%}
+footer{text-align:center;color:var(--mu);font-size:.8rem;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>📄 Bulk Image → PDF</h1>
+<p class="sub">একসাথে ২০টি পর্যন্ত ছবি দিয়ে PDF বানান। সবকিছু আপনার ব্রাউজারেই হয় — কোনো ছবি সার্ভারে যায় না।</p>
+<div class="badges"><span>⚡ ব্যাকগ্রাউন্ডে প্রসেস</span><span>🔒 ১০০% প্রাইভেট</span><span>📴 অফলাইন চলে</span><span>↔ ড্র্যাগ করে সাজান</span><span>📋 Ctrl+V পেস্ট</span></div>
+
+<label class="drop" id="dz"><input id="fi" type="file" accept="image/*" multiple>
+<b>ছবি এখানে ড্রপ করুন বা ট্যাপ করে বাছাই করুন</b><small>JPG, PNG, WebP, GIF, BMP, AVIF · সর্বোচ্চ ২০টি · স্ক্রিনশট Ctrl+V দিয়েও পেস্ট করা যায়</small></label>
+
+<div class="panel">
+<div class="set">
+<label class="f">পেজ সাইজ<select id="size"><option value="a4">A4</option><option value="letter">Letter</option><option value="fit">ছবির সমান (Fit)</option></select></label>
+<label class="f">মার্জিন<select id="margin"><option value="0">নেই</option><option value="10" selected>ছোট (১০মিমি)</option><option value="20">বড় (২০মিমি)</option></select></label>
+<label class="f">রেজোলিউশন<select id="max"><option value="0">অরিজিনাল</option><option value="2400" selected>মাঝারি (২৪০০px)</option><option value="1600">ছোট ফাইল (১৬০০px)</option></select></label>
+<label class="f">কোয়ালিটি: <span id="qv">85</span>%<input id="q" type="range" min="40" max="100" value="85"></label>
+<label class="f">আউটপুট<select id="mode"><option value="single">সব ছবি → ১টি PDF</option><option value="separate">প্রতিটি ছবি → আলাদা PDF</option></select></label>
+<label class="f">ফাইলের নাম<input id="fn" type="text" value="images"></label>
+</div>
+<div style="display:flex;gap:18px;margin-top:12px;flex-wrap:wrap">
+<label class="chk"><input type="checkbox" id="num"> পেজ নম্বর যোগ করুন</label>
+<label class="chk"><input type="checkbox" id="noti" checked> শেষ হলে নোটিফিকেশন দিন</label>
+</div>
+</div>
+
+<div class="bar"><b id="cnt">০/২০ ছবি</b>
+<div style="display:flex;gap:6px;flex-wrap:wrap"><button id="srt">A→Z সাজান</button><button id="rev">⇅ উল্টান</button><button id="clr">🗑 সব মুছুন</button></div></div>
+<div class="grid" id="grid"></div>
+
+<div style="text-align:center;margin-top:18px"><button class="p" id="go" disabled>PDF বানান</button> <button id="stop" style="display:none">বাতিল</button></div>
+<div class="pg" id="pg"><i id="pb"></i></div>
+<div id="st"></div>
+<div id="out"></div>
+<footer>আপনার ছবি কোথাও আপলোড হয় না · Web Worker দিয়ে ব্যাকগ্রাউন্ডে কাজ করে, তাই পেজ হ্যাং হয় না</footer>
+</div>
+<div id="toast"></div>
+
+<script id="wk" type="text/plain">
+const enc=new TextEncoder();
+const SZ={a4:[595.28,841.89],letter:[612,792]};
+async function pg(it,o){
+ const b=await createImageBitmap(it.file);
+ const sc=o.max?Math.min(1,o.max/Math.max(b.width,b.height)):1;
+ const w=Math.round(b.width*sc),h=Math.round(b.height*sc);
+ const rot=((it.rot%360)+360)%360,sw=rot%180!==0,cw=sw?h:w,ch=sw?w:h;
+ const c=new OffscreenCanvas(cw,ch),g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,cw,ch);
+ g.translate(cw/2,ch/2);g.rotate(rot*Math.PI/180);g.drawImage(b,-w/2,-h/2,w,h);b.close();
+ const bl=await c.convertToBlob({type:'image/jpeg',quality:o.q});
+ return{w:cw,h:ch,d:new Uint8Array(await bl.arrayBuffer())};
+}
+function mk(P,o){
+ const parts=[],offs=[];let len=0;
+ const push=x=>{if(typeof x==='string')x=enc.encode(x);parts.push(x);len+=x.length};
+ const ob=(n,head,st)=>{offs[n]=len;push(n+' 0 obj\n'+head);if(st){push('\nstream\n');push(st);push('\nendstream')}push('\nendobj\n')};
+ const m=o.margin*2.835,rs=o.num?18:0,F=3+3*P.length;
+ push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+ ob(1,'<< /Type /Catalog /Pages 2 0 R >>');
+ ob(2,'<< /Type /Pages /Count '+P.length+' /Kids ['+P.map((_,i)=>(5+3*i)+' 0 R').join(' ')+'] >>');
+ P.forEach((p,i)=>{
+  let pw,ph,bw,bh;
+  if(o.size==='fit'){bw=p.w*.75;bh=p.h*.75;pw=bw+2*m;ph=bh+2*m+rs}
+  else{[pw,ph]=SZ[o.size];if(p.w>p.h)[pw,ph]=[ph,pw];bw=pw-2*m;bh=ph-2*m-rs}
+  const s=Math.min(bw/p.w,bh/p.h),dw=p.w*s,dh=p.h*s,x=m+(bw-dw)/2,y=m+rs+(bh-dh)/2;
+  const r=n=>n.toFixed(2);
+  let cs='q '+r(dw)+' 0 0 '+r(dh)+' '+r(x)+' '+r(y)+' cm /Im0 Do Q';
+  if(o.num)cs+=' BT /F1 9 Tf '+r(pw/2-6)+' '+r(Math.max(6,m/2))+' Td ('+(i+1)+') Tj ET';
+  const cb=enc.encode(cs),I=3+3*i;
+  ob(I,'<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.d.length+' >>',p.d);
+  ob(I+1,'<< /Length '+cb.length+' >>',cb);
+  ob(I+2,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+r(pw)+' '+r(ph)+'] /Resources << /XObject << /Im0 '+I+' 0 R >> /Font << /F1 '+F+' 0 R >> >> /Contents '+(I+1)+' 0 R >>');
+ });
+ ob(F,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ const N=F+1,xr=len;
+ let x='xref\n0 '+N+'\n0000000000 65535 f \n';
+ for(let i=1;i<N;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+ push(x+'trailer\n<< /Size '+N+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
+ return new Blob(parts,{type:'application/pdf'});
+}
+onmessage=async e=>{
+ const{jobs,o}=e.data,tot=jobs.reduce((a,j)=>a+j.length,0);let n=0;const out=[];
+ for(const j of jobs){
+  const P=[];
+  for(const it of j){
+   try{P.push(await pg(it,o))}catch(_){postMessage({skip:it.name})}
+   n++;postMessage({p:n/tot});
+  }
+  if(P.length)out.push({blob:mk(P,o),name:j[0].name,pages:P.length});
+ }
+ postMessage({done:out});
+};
+</script>
+
+<script>
+const $=s=>document.querySelector(s),MAX=20;
+let items=[],uid=0,worker=null,urls=[],dragI=null;
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2800)}
+const sz=b=>b>1048576?(b/1048576).toFixed(2)+' MB':Math.ceil(b/1024)+' KB';
+
+// settings persistence
+const IDS=['size','margin','max','q','mode','fn','num','noti'];
+try{const s=JSON.parse(localStorage.getItem('b2p')||'{}');IDS.forEach(k=>{if(k in s){const e=$('#'+k);e.type==='checkbox'?e.checked=s[k]:e.value=s[k]}})}catch(_){}
+function save(){try{const s={};IDS.forEach(k=>{const e=$('#'+k);s[k]=e.type==='checkbox'?e.checked:e.value});localStorage.setItem('b2p',JSON.stringify(s))}catch(_){}}
+IDS.forEach(k=>$('#'+k).addEventListener('input',()=>{save();$('#qv').textContent=$('#q').value}));
+$('#qv').textContent=$('#q').value;
+
+function add(files){
+ let skip=0,full=false;
+ for(const f of files){
+  if(!f.type.startsWith('image/')){skip++;continue}
+  if(items.length>=MAX){full=true;break}
+  items.push({id:++uid,file:f,url:URL.createObjectURL(f),rot:0});
+ }
+ if(full)toast('সর্বোচ্চ '+bn(MAX)+'টি ছবি নেওয়া যাবে');
+ else if(skip)toast(bn(skip)+'টি ফাইল ছবি নয়, বাদ দেওয়া হয়েছে');
+ render();
+}
+function render(){
+ $('#grid').innerHTML=items.map((it,i)=>`<div class="card" draggable="true" data-i="${i}"><div class="th"><img src="${it.url}" style="transform:rotate(${it.rot}deg)" alt=""></div><div class="nm" title="${esc(it.file.name)}">${bn(i+1)}. ${esc(it.file.name)}</div><div class="bt"><button data-a="l" title="আগে">◀</button><button data-a="r" title="ঘুরান">⟳</button><button data-a="x" title="মুছুন">✕</button><button data-a="n" title="পরে">▶</button></div></div>`).join('');
+ $('#cnt').textContent=bn(items.length)+'/'+bn(MAX)+' ছবি';
+ $('#go').disabled=!items.length||!!worker;
+}
+const mv=(a,b)=>{if(b<0||b>=items.length)return;items.splice(b,0,items.splice(a,1)[0]);render()};
+$('#grid').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const i=+b.closest('.card').dataset.i,a=b.dataset.a;
+ if(a==='x'){URL.revokeObjectURL(items[i].url);items.splice(i,1);render()}
+ else if(a==='r'){items[i].rot=(items[i].rot+90)%360;render()}
+ else if(a==='l')mv(i,i-1);else mv(i,i+1);
+});
+const g=$('#grid');
+g.addEventListener('dragstart',e=>{const c=e.target.closest('.card');if(!c)return;dragI=+c.dataset.i;c.classList.add('drag')});
+g.addEventListener('dragend',e=>{e.target.classList&&e.target.classList.remove('drag');dragI=null});
+g.addEventListener('dragover',e=>{if(dragI!==null)e.preventDefault()});
+g.addEventListener('drop',e=>{const c=e.target.closest('.card');if(c&&dragI!==null){e.preventDefault();e.stopPropagation();mv(dragI,+c.dataset.i)}});
+
+$('#srt').onclick=()=>{items.sort((a,b)=>a.file.name.localeCompare(b.file.name,undefined,{numeric:true}));render()};
+$('#rev').onclick=()=>{items.reverse();render()};
+$('#clr').onclick=()=>{items.forEach(i=>URL.revokeObjectURL(i.url));items=[];render()};
+$('#fi').onchange=e=>{add([...e.target.files]);e.target.value=''};
+
+const dz=$('#dz');
+['dragenter','dragover'].forEach(t=>document.addEventListener(t,e=>{if(dragI===null){e.preventDefault();dz.classList.add('on')}}));
+['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{if(dragI===null){e.preventDefault();dz.classList.remove('on')}}));
+document.addEventListener('drop',e=>{if(dragI===null&&e.dataTransfer)add([...e.dataTransfer.files])});
+document.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])];if(f.length)add(f)});
+
+function done(list){
+ worker&&worker.terminate();worker=null;
+ $('#stop').style.display='none';$('#pg').style.display='none';
+ const base=($('#fn').value.trim()||'images').replace(/[\\/:*?"<>|]/g,'_');
+ urls.forEach(URL.revokeObjectURL);urls=[];
+ $('#out').innerHTML='';
+ list.forEach((r,i)=>{
+  const u=URL.createObjectURL(r.blob);urls.push(u);
+  const name=list.length>1?r.name.replace(/\.[^.]+$/,'')+'.pdf':base+'.pdf';
+  const d=document.createElement('div');d.className='res';
+  d.innerHTML=`<span>✅ <b>${esc(name)}</b> · ${bn(r.pages)} পেজ · ${sz(r.blob.size)}</span><span><a class="s" href="${u}" target="_blank" rel="noopener">দেখুন</a><a href="${u}" download="${esc(name)}">⬇ ডাউনলোড</a></span>`;
+  $('#out').appendChild(d);
+ });
+ document.title='Bulk Image to PDF';
+ $('#st').textContent=list.length?'শেষ! '+bn(list.length)+'টি PDF তৈরি হয়েছে।':'কোনো PDF তৈরি করা যায়নি।';
+ if(list.length===1)$('#out a[download]').click();
+ if(document.hidden&&$('#noti').checked&&window.Notification&&Notification.permission==='granted')new Notification('PDF তৈরি হয়েছে ✅',{body:$('#st').textContent});
+ render();
+}
+$('#go').onclick=()=>{
+ if(!items.length||worker)return;
+ if($('#noti').checked&&window.Notification&&Notification.permission==='default')Notification.requestPermission();
+ const o={size:$('#size').value,margin:+$('#margin').value,max:+$('#max').value,q:$('#q').value/100,num:$('#num').checked};
+ const all=items.map(i=>({file:i.file,rot:i.rot,name:i.file.name}));
+ const jobs=$('#mode').value==='single'?[all]:all.map(x=>[x]);
+ worker=new Worker(URL.createObjectURL(new Blob([$('#wk').textContent],{type:'text/javascript'})));
+ $('#pg').style.display='block';$('#pb').style.width='0';$('#stop').style.display='inline-block';
+ $('#out').innerHTML='';$('#go').disabled=true;$('#st').textContent='ব্যাকগ্রাউন্ডে প্রসেস হচ্ছে… আপনি অন্য ট্যাবে যেতে পারেন।';
+ worker.onmessage=e=>{
+  const d=e.data;
+  if(d.p!==undefined){const p=Math.round(d.p*100);$('#pb').style.width=p+'%';document.title='('+p+'%) PDF বানানো হচ্ছে…'}
+  if(d.skip)toast('"'+d.skip+'" পড়া যায়নি, বাদ দেওয়া হয়েছে');
+  if(d.done)done(d.done);
+ };
+ worker.onerror=()=>{worker.terminate();worker=null;toast('কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন');$('#pg').style.display='none';render()};
+};
+$('#stop').onclick=()=>{worker&&worker.terminate();worker=null;$('#stop').style.display='none';$('#pg').style.display='none';$('#st').textContent='বাতিল করা হয়েছে।';document.title='Bulk Image to PDF';render()};
+render();
+</script>
+</body>
+</html>
