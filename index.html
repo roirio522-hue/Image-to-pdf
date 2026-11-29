@@ -230,6 +230,7 @@ $('#go').onclick=()=>{
   if(d.done)done(d.done);
  };
  worker.onerror=()=>{worker.terminate();worker=null;toast('কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন');$('#pg').style.display='none';render()};
+ worker.postMessage({jobs,o});
 };
 $('#stop').onclick=()=>{worker&&worker.terminate();worker=null;$('#stop').style.display='none';$('#pg').style.display='none';$('#st').textContent='বাতিল করা হয়েছে।';document.title='Bulk Image to PDF';render()};
 render();
